@@ -7,7 +7,6 @@ import {
   DELIMITERS, DATE_FORMATS, MAX_FILE_BYTES, MAX_ROWS, CHUNK,
   detectDelimiter, parseCsv, guessColumns, buildRows,
 } from '../../utils/csvImport'
-import { fmt } from '../../utils'
 
 const SIGN_OPTIONS = [
   { id: 'signo',  label: 'Por el signo' },
@@ -28,7 +27,7 @@ export default function CsvImportScreen({ onClose }) {
   const [fileName, setFileName] = useState('')
   const [delimiter, setDelimiter] = useState(';')
   const [hasHeader, setHasHeader] = useState(true)
-  const [mapping, setMapping] = useState({ fecha: 0, concepto: 1, importe: 2 })
+  const [mapping, setMapping] = useState({ fecha: 0, concepto: 1, importe: 2, tipo: -1 })
   const [dateFormat, setDateFormat] = useState('dmy')
   const [signMode, setSignMode] = useState('signo')
   const [review, setReview] = useState(null)   // { nuevas, duplicadas, errores, omitidas }
@@ -56,7 +55,7 @@ export default function CsvImportScreen({ onClose }) {
       if (m.length > MAX_ROWS + 1) { setError(`Demasiadas filas (máx. ${MAX_ROWS}). Divide el extracto por periodos.`); return }
       const g = guessColumns(m[0])
       setFileName(file.name); setText(raw); setDelimiter(d); setHasHeader(true); setReview(null)
-      setMapping({ fecha: Math.max(g.fecha, 0), concepto: Math.max(g.concepto, 0), importe: Math.max(g.importe, 0) })
+      setMapping({ fecha: Math.max(g.fecha, 0), concepto: Math.max(g.concepto, 0), importe: Math.max(g.importe, 0), tipo: g.tipo })
     } catch {
       setError('No se pudo leer el fichero.')
     }
@@ -104,10 +103,11 @@ export default function CsvImportScreen({ onClose }) {
     }
   }
 
-  const colSelect = (key, label) => (
+  const colSelect = (key, label, optional = false) => (
     <Field label={label}>
       {({ id }) => (
         <select id={id} className="fm-input" value={mapping[key]} onChange={e => setCol(key, e.target.value)}>
+          {optional && <option value={-1}>— Ninguna —</option>}
           {headers.map((h, i) => <option key={i} value={i}>{String(h).slice(0, 40) || `Columna ${i + 1}`}</option>)}
         </select>
       )}
@@ -166,7 +166,10 @@ export default function CsvImportScreen({ onClose }) {
             {colSelect('fecha', 'Fecha')}
             {colSelect('concepto', 'Concepto / comercio')}
             {colSelect('importe', 'Importe')}
-            <Field label="Gasto o ingreso" hint="Por el signo: negativo = gasto, positivo = ingreso. Los gastos entran como «Gasto Variable»; recategorízalos después.">
+            {colSelect('tipo', 'Tipo (opcional)', true)}
+            <Field label="Gasto o ingreso" hint={mapping.tipo >= 0
+              ? 'Las filas con tipo («Ingreso», «Gasto Fijo» o «Gasto Variable») usan ese tipo; las demás, esta regla.'
+              : 'Por el signo: negativo = gasto, positivo = ingreso. Los gastos entran como «Gasto Variable»; recategorízalos después.'}>
               <Segmented label="Tipo" value={signMode} onChange={v => { setReview(null); setSignMode(v) }} options={SIGN_OPTIONS} />
             </Field>
           </Section>
@@ -174,7 +177,7 @@ export default function CsvImportScreen({ onClose }) {
           <Section title="Vista previa">
             {built.filas.slice(0, 5).map(f => (
               <p key={f.linea} className="fm-hint">
-                {f.fecha} · {f.concepto.slice(0, 28)} · {f.tipo === 'Ingreso' ? '+' : '−'}{f.importe}
+                {f.fecha} · {f.concepto.slice(0, 28)} · {f.tipo === 'Ingreso' ? '+' : '−'}{f.importe}{f.tipo === 'Gasto Fijo' ? ' · fijo' : ''}
               </p>
             ))}
             {!built.filas.length && <p className="fm-hint">Ninguna fila válida con estas columnas.</p>}
@@ -185,8 +188,8 @@ export default function CsvImportScreen({ onClose }) {
 
       {review && (
         <Section title="Resultado de la revisión">
-          <p className="fm-hint"><strong>{fmt(review.nuevas.length)}</strong> nuevos para importar</p>
-          <p className="fm-hint"><strong>{fmt(review.duplicadas.length)}</strong> ya estaban guardados (misma fecha, importe y comercio): se omiten</p>
+          <p className="fm-hint"><strong>{review.nuevas.length}</strong> nuevos para importar</p>
+          <p className="fm-hint"><strong>{review.duplicadas.length}</strong> ya estaban guardados (misma fecha, importe y comercio): se omiten</p>
           {(review.errores + review.omitidas) > 0 && (
             <p className="fm-hint">{review.errores + review.omitidas} filas no válidas: se omiten</p>
           )}
