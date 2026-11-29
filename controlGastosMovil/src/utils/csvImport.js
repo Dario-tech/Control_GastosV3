@@ -63,7 +63,21 @@ export function guessColumns(headers) {
   const fecha = find('fecha', 'date', 'f. operacion', 'f.operacion')
   const concepto = find('concepto', 'descripcion', 'comercio', 'detalle', 'movimiento', 'description', 'merchant')
   const importe = find('importe', 'cantidad', 'amount', 'cargo')
-  return { fecha, concepto, importe }
+  const tipo = h.findIndex(x => x === 'tipo' || x === 'type')   // opcional: -1 si no hay
+  return { fecha, concepto, importe, tipo }
+}
+
+export const TIPOS = ['Ingreso', 'Gasto Fijo', 'Gasto Variable']
+
+/** Texto de la columna «tipo» -> 'Ingreso' | 'Gasto Fijo' | 'Gasto Variable' o null.
+    Admite mayúsculas/acentos y formas cortas: "fijo", "variable", "ingreso". */
+export function parseTipoCell(raw) {
+  const t = norm(raw).replace(/\s+/g, ' ')
+  if (!t) return null
+  if (t === 'ingreso' || t === 'ingresos') return 'Ingreso'
+  if (t === 'gasto fijo' || t === 'fijo' || t === 'gastos fijos') return 'Gasto Fijo'
+  if (t === 'gasto variable' || t === 'variable' || t === 'gastos variables') return 'Gasto Variable'
+  return null
 }
 
 /** "31/12/2025", "31-12-25", "31.12.2025", "2025-12-31" (+ hora opcional) -> "AAAA-MM-DD" o null. */
@@ -99,6 +113,8 @@ export function splitAmountCell(raw) {
  * Convierte la matriz en filas para el servidor.
  * mapping: {fecha, concepto, importe} (índices de columna); hasHeader: la 1ª fila son cabeceras.
  * signMode: 'signo' (negativo = gasto, positivo = ingreso) | 'gastos' (todo es gasto, se ignora el signo).
+ * mapping.tipo (opcional, ≥ 0): columna con el tipo («Ingreso», «Gasto Fijo», «Gasto Variable»).
+ *   Si la celda trae un tipo válido manda sobre el signo; si viene vacía o no se entiende, se usa el signo.
  * Devuelve { filas: [{linea, fecha, concepto, importe, tipo}], omitidas: [{linea, motivo}] }.
  */
 export function buildRows(matrix, { mapping, hasHeader = true, dateFormat = 'dmy', signMode = 'signo' }) {
@@ -112,7 +128,8 @@ export function buildRows(matrix, { mapping, hasHeader = true, dateFormat = 'dmy
     if (!concepto) { omitidas.push({ linea, motivo: 'Sin concepto' }); continue }
     const amt = splitAmountCell(r[mapping.importe])
     if (!amt) { omitidas.push({ linea, motivo: 'Sin importe' }); continue }
-    const tipo = signMode === 'gastos' || amt.negativo ? 'Gasto Variable' : 'Ingreso'
+    const tipoCol = mapping.tipo != null && mapping.tipo >= 0 ? parseTipoCell(r[mapping.tipo]) : null
+    const tipo = tipoCol || (signMode === 'gastos' || amt.negativo ? 'Gasto Variable' : 'Ingreso')
     filas.push({ linea, fecha, concepto, importe: amt.texto, tipo })
   }
   return { filas, omitidas }
