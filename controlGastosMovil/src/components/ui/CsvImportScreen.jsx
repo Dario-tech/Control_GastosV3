@@ -7,7 +7,6 @@ import {
   DELIMITERS, DATE_FORMATS, MAX_FILE_BYTES, MAX_ROWS, CHUNK,
   detectDelimiter, parseCsv, guessColumns, buildRows,
 } from '../../utils/csvImport'
-import { fmt } from '../../utils'
 
 const SIGN_OPTIONS = [
   { id: 'signo',  label: 'Por el signo' },
@@ -189,8 +188,8 @@ export default function CsvImportScreen({ onClose }) {
 
       {review && (
         <Section title="Resultado de la revisión">
-          <p className="fm-hint"><strong>{fmt(review.nuevas.length)}</strong> nuevos para importar</p>
-          <p className="fm-hint"><strong>{fmt(review.duplicadas.length)}</strong> ya estaban guardados (misma fecha, importe y comercio): se omiten</p>
+          <p className="fm-hint"><strong>{review.nuevas.length}</strong> nuevos para importar</p>
+          <p className="fm-hint"><strong>{review.duplicadas.length}</strong> ya estaban guardados (misma fecha, importe y comercio): se omiten</p>
           {(review.errores + review.omitidas) > 0 && (
             <p className="fm-hint">{review.errores + review.omitidas} filas no válidas: se omiten</p>
           )}

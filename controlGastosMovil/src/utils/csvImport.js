@@ -70,13 +70,13 @@ export function guessColumns(headers) {
 export const TIPOS = ['Ingreso', 'Gasto Fijo', 'Gasto Variable']
 
 /** Texto de la columna «tipo» -> 'Ingreso' | 'Gasto Fijo' | 'Gasto Variable' o null.
-    Admite mayúsculas/acentos y formas cortas: "fijo", "variable", "ingreso". */
+    Admite mayúsculas/acentos y formas cortas: "fijo", "variable", "gasto", "ingreso". */
 export function parseTipoCell(raw) {
   const t = norm(raw).replace(/\s+/g, ' ')
   if (!t) return null
   if (t === 'ingreso' || t === 'ingresos') return 'Ingreso'
   if (t === 'gasto fijo' || t === 'fijo' || t === 'gastos fijos') return 'Gasto Fijo'
-  if (t === 'gasto variable' || t === 'variable' || t === 'gastos variables') return 'Gasto Variable'
+  if (t === 'gasto variable' || t === 'variable' || t === 'gastos variables' || t === 'gasto' || t === 'gastos') return 'Gasto Variable'
   return null
 }
 

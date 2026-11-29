@@ -46,6 +46,8 @@ describe('csvImport', () => {
     expect(parseTipoCell('GASTO VARIABLE')).toBe('Gasto Variable')
     expect(parseTipoCell('Ingreso')).toBe('Ingreso')
     expect(parseTipoCell('')).toBeNull()
+    expect(parseTipoCell('Gasto')).toBe('Gasto Variable')
+    expect(parseTipoCell('Pago con tarjeta')).toBeNull()   // columna «Tipo» de Revolut: se usa el signo
     expect(parseTipoCell('otra cosa')).toBeNull()
   })
   it('la columna tipo manda sobre el signo; si falta o no vale, se usa el signo', () => {
